@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AR.js Würfel Tracking mit Pose-Anzeige</title>
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <style>
+        .pose-display {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            min-width: 200px;
+            z-index: 1000;
+            border: 1px solid #333;
+        }
+        
+        .pose-title {
+            font-weight: bold;
+            color: #00ff00;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .pose-section {
+            margin-bottom: 8px;
+        }
+        
+        .pose-label {
+            color: #ffff00;
+            font-weight: bold;
+        }
+        
+        .pose-value {
+            color: #ffffff;
+            margin-left: 5px;
+        }
+        
+        .marker-status {
+            color: #ff6666;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .marker-detected {
+            color: #66ff66;
+        }
+    </style>
+</head>
+<body style="margin: 0; overflow: hidden;">
+    <!-- Pose Display Window -->
+    <div id="poseDisplay" class="pose-display">
+        <div class="pose-title">Marker Pose</div>
+        <div id="markerStatus" class="marker-status">Marker nicht erkannt</div>
+        <div class="pose-section">
+            <span class="pose-label">Position:</span>
+        </div>
+        <div>
+            <span class="pose-label">X:</span>
+            <span id="posX" class="pose-value">0.000</span>
+        </div>
+        <div>
+            <span class="pose-label">Y:</span>
+            <span id="posY" class="pose-value">0.000</span>
+        </div>
+        <div>
+            <span class="pose-label">Z:</span>
+            <span id="posZ" class="pose-value">0.000</span>
+        </div>
+        <div class="pose-section">
+            <span class="pose-label">Rotation (°):</span>
+        </div>
+        <div>
+            <span class="pose-label">X:</span>
+            <span id="rotX" class="pose-value">0.0</span>
+        </div>
+        <div>
+            <span class="pose-label">Y:</span>
+            <span id="rotY" class="pose-value">0.0</span>
+        </div>
+        <div>
+            <span class="pose-label">Z:</span>
+            <span id="rotZ" class="pose-value">0.0</span>
+        </div>
+    </div>
+
+    <a-scene embedded arjs='sourceType: webcam; debugUIEnabled: false;' renderer='logarithmicDepthBuffer: true;'>
+        <a-marker id="hiroMarker" preset='hiro'>
+            <a-box position='0 0.5 0' rotation='0 45 0' color='#FF0000' width='1' height='1' depth='1'></a-box>
+        </a-marker>
+        <a-entity camera></a-entity>
+    </a-scene>
+
+    <script>
+        // Referenzen zu den HTML-Elementen
+        const markerStatusEl = document.getElementById('markerStatus');
+        const posXEl = document.getElementById('posX');
+        const posYEl = document.getElementById('posY');
+        const posZEl = document.getElementById('posZ');
+        const rotXEl = document.getElementById('rotX');
+        const rotYEl = document.getElementById('rotY');
+        const rotZEl = document.getElementById('rotZ');
+
+        // Marker-Element referenzieren
+        const marker = document.getElementById('hiroMarker');
+        
+        let isMarkerVisible = false;
+
+        // Event Listener für Marker-Erkennung
+        marker.addEventListener('markerFound', function() {
+            isMarkerVisible = true;
+            markerStatusEl.textContent = 'Marker erkannt';
+            markerStatusEl.className = 'marker-status marker-detected';
+        });
+
+        marker.addEventListener('markerLost', function() {
+            isMarkerVisible = false;
+            markerStatusEl.textContent = 'Marker nicht erkannt';
+            markerStatusEl.className = 'marker-status';
+        });
+
+        // Funktion zur Formatierung von Zahlen
+        function formatNumber(num, decimals = 3) {
+            return parseFloat(num).toFixed(decimals);
+        }
+
+        function formatAngle(radians) {
+            // Konvertiere Radians zu Grad
+            const degrees = (radians * 180 / Math.PI) % 360;
+            return formatNumber(degrees, 1);
+        }
+
+        // Pose-Update-Funktion
+        function updatePose() {
+            if (isMarkerVisible && marker.object3D) {
+                // Position abrufen
+                const position = marker.object3D.position;
+                posXEl.textContent = formatNumber(position.x);
+                posYEl.textContent = formatNumber(position.y);
+                posZEl.textContent = formatNumber(position.z);
+
+                // Rotation abrufen (in Radians)
+                const rotation = marker.object3D.rotation;
+                rotXEl.textContent = formatAngle(rotation.x);
+                rotYEl.textContent = formatAngle(rotation.y);
+                rotZEl.textContent = formatAngle(rotation.z);
+            }
+        }
+
+        // Update-Loop - aktualisiert die Pose-Daten alle 100ms
+        setInterval(updatePose, 100);
+
+        // Alternative: Echtzeit-Updates mit requestAnimationFrame
+        // function animate() {
+        //     updatePose();
+        //     requestAnimationFrame(animate);
+        // }
+        // animate();
+    </script>
+</body>
+</html>
